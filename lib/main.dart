@@ -1,222 +1,206 @@
 
+
+
 import 'package:flutter/material.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-/// Online Course App with Form (Exercise 4: Interactivity & Input)
+// 🎬 Model class for a movie item
+class MovieItem {
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+
+  const MovieItem(this.title, this.description, this.icon, this.color);
+}
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Online Course App',
+      title: 'Movie Ticket Booking',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
+        primarySwatch: Colors.deepOrange,
       ),
-      home: const HomePage(),
+      home: const MovieBookingScreen(),
     );
   }
 }
 
-/// Course model
-class Course {
-  final String title;
-  final String instructor;
+class MovieBookingScreen extends StatefulWidget {
+  const MovieBookingScreen({super.key});
 
-  const Course({required this.title, required this.instructor});
+  @override
+  State<MovieBookingScreen> createState() => _MovieBookingScreenState();
 }
 
-/// Home Page with button to navigate to form
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  final List<Course> courses = const [
-    Course(title: "Flutter for Beginners", instructor: "Angela Yu"),
-    Course(title: "Clean Architecture in Flutter", instructor: "Robert Martin"),
-    Course(title: "Data Science with Python", instructor: "Sarah Lee"),
-    Course(title: "UI/UX Design Fundamentals", instructor: "David Brown"),
-    Course(title: "Machine Learning Essentials", instructor: "Emma Davis"),
+class _MovieBookingScreenState extends State<MovieBookingScreen> {
+  final List<MovieItem> movies = [
+    const MovieItem("Avengers", "Action-packed superhero film", Icons.local_movies, Colors.deepOrange),
+    const MovieItem("Inception", "Mind-bending thriller", Icons.movie_filter, Colors.deepOrangeAccent),
+    const MovieItem("Interstellar", "Space exploration drama", Icons.travel_explore, Colors.orange),
+    const MovieItem("Titanic", "Romantic disaster epic", Icons.favorite, Colors.deepOrange),
+    const MovieItem("The Dark Knight", "Dark superhero saga", Icons.night_shelter, Colors.orangeAccent),
+    const MovieItem("Joker", "Psychological crime drama", Icons.sentiment_dissatisfied, Colors.deepOrange),
   ];
+
+  List<MovieItem> filteredMovies = [];
+  final TextEditingController searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    filteredMovies = List.from(movies);
+
+    searchController.addListener(() {
+      filterMovies(searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  void filterMovies(String query) {
+    final search = query.toLowerCase();
+    setState(() {
+      if (search.isEmpty) {
+        filteredMovies = List.from(movies);
+      } else {
+        filteredMovies = movies.where((movie) => movie.title.toLowerCase().contains(search)).toList();
+      }
+    });
+  }
+
+  void addMovie() {
+    final newMovie = MovieItem(
+      "New Movie ${movies.length + 1}",
+      "A newly added exciting movie!",
+      Icons.movie_creation,
+      Colors.deepOrange,
+    );
+    setState(() {
+      movies.add(newMovie);
+      filteredMovies.add(newMovie);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("New movie added!")),
+    );
+  }
+
+  void bookTicket(MovieItem movie) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Booking ticket for ${movie.title}...")),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Online Course App"),
-        backgroundColor: scheme.primary,
-        foregroundColor: Colors.white,
+        title: const Text("Movie Ticket Booking"),
+        centerTitle: true,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ✅ Properly sized image at the top
+            Container(
+              height: 100,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  'https://media.istockphoto.com/id/1177049680/vector/movie-tickets-vector-cinema-ticket-design.jpg?s=612x612&w=0&k=20&c=6gZIUIPsNas6jCs-Vh3SeX7kTu6zGFUEVZDLdQHDvCc=',
+                  fit: BoxFit.contain, // ensures the image fits properly
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
             const Text(
-              "Available Courses",
+              "🎬 Book Your Favorite Movie!",
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView.builder(
-                itemCount: courses.length,
-                itemBuilder: (context, index) {
-                  final course = courses[index];
-                  return Card(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    child: ListTile(
-                      leading: const Icon(Icons.school, color: Colors.teal),
-                      title: Text(course.title),
-                      subtitle: Text("Instructor: ${course.instructor}"),
-                    ),
-                  );
-                },
+            const SizedBox(height: 16),
+            TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                hintText: "Search Movies",
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
-            const SizedBox(height: 12),
-            Center(
-              child: FilledButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => CourseEnquiryForm(courses: courses)),
-                  );
-                },
-                icon: const Icon(Icons.edit_note),
-                label: const Text("Enroll / Enquiry Form"),
+            const SizedBox(height: 16),
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filteredMovies.length,
+              itemBuilder: (context, index) {
+                final movie = filteredMovies[index];
+                return movieCard(movie);
+              },
+            ),
+            const SizedBox(height: 16),
+            Container(
+              height: 120,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.deepOrange.shade100,
+                borderRadius: BorderRadius.circular(12),
               ),
-            )
+              child: const Center(
+                child: Text(
+                  "🎟 Booking Visualization Area",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: addMovie,
+        backgroundColor: Colors.deepOrange,
+        child: const Icon(Icons.add),
+      ),
     );
   }
-}
 
-/// StatefulWidget: Course Enquiry Form
-class CourseEnquiryForm extends StatefulWidget {
-  final List<Course> courses;
-  const CourseEnquiryForm({super.key, required this.courses});
-
-  @override
-  State<CourseEnquiryForm> createState() => _CourseEnquiryFormState();
-}
-
-class _CourseEnquiryFormState extends State<CourseEnquiryForm> {
-  final _formKey = GlobalKey<FormState>();
-
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-
-  String? _selectedCourse;
-  String _confirmationMessage = "";
-
-  void _submitForm() {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _confirmationMessage =
-            "Thank you, ${_nameController.text}!\nYou enrolled for $_selectedCourse.";
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Form submitted for $_selectedCourse")),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Course Enquiry Form"),
-        backgroundColor: scheme.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: "Full Name",
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) =>
-                    (value == null || value.isEmpty) ? "Enter your name" : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: "Email Address",
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return "Enter your email";
-                  }
-                  if (!value.contains("@")) {
-                    return "Enter a valid email";
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
-                  labelText: "Select Course",
-                  border: OutlineInputBorder(),
-                ),
-                items: widget.courses
-                    .map((course) => DropdownMenuItem(
-                          value: course.title,
-                          child: Text(course.title),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedCourse = value;
-                  });
-                },
-                validator: (value) =>
-                    value == null ? "Please select a course" : null,
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _submitForm,
-                child: const Text("Submit"),
-              ),
-              const SizedBox(height: 20),
-              if (_confirmationMessage.isNotEmpty)
-                Center(
-                  child: Text(
-                    _confirmationMessage,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: scheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-            ],
+  Widget movieCard(MovieItem movie) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 3,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: movie.color,
+          child: Icon(movie.icon, color: Colors.white),
+        ),
+        title: Text(movie.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(movie.description),
+        trailing: ElevatedButton(
+          onPressed: () => bookTicket(movie),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: movie.color,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
+          child: const Text("Book"),
         ),
       ),
     );
   }
 }
-
